@@ -347,14 +347,18 @@ dialog.closing::backdrop{animation:bd-out .22s ease both}
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
 <script>
 (function(){
   function $(i){return document.getElementById(i)}
-  var dlg=$('loginDialog'),vForm=$('vForm'),err=$('lerr');
+  var dlg=$('loginDialog'),vForm=$('vForm'),err=$('lerr'),btnGo=$('lgo');
   var reduce=window.matchMedia('(prefers-reduced-motion:reduce)');
+  var CFG=window.APP_CONFIG||{},sb=window.sb||null;
+  var TABEL_PROFIL=(CFG.TABEL&&CFG.TABEL.profil_pengawas)||'profil_pengawas';
 
   /* ===== Dialog login ===== */
-  function resetForm(){err.hidden=true;err.classList.remove('info');$('lu').value='';$('lp').value='';$('lp').type='password'}
+  function resetForm(){err.hidden=true;err.classList.remove('info');$('lu').value='';$('lp').value='';$('lp').type='password';btnGo.disabled=false;btnGo.textContent='Masuk'}
   function openDlg(){resetForm();dlg.classList.remove('closing');dlg.showModal();$('lu').focus({preventScroll:true})}
   function closeDlg(){
     if(!dlg.open||dlg.classList.contains('closing'))return;
@@ -381,17 +385,61 @@ dialog.closing::backdrop{animation:bd-out .22s ease both}
   function tick(){c.textContent=new Date().toLocaleString('id-ID',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
   tick();setInterval(tick,30000);
 
-  /* ===== Submit login (tampilan saja, belum terhubung ke database) =====
-     Hanya satu akun: Pengawas Pembangunan.
-     Sambungkan proses login di sini, lalu arahkan dengan location.href,
-     misalnya: location.href = 'dashboard.html'; */
-  vForm.addEventListener('submit',function(e){
+  /* ===== Validasi login ke tabel profil_pengawas di Supabase ===== */
+  vForm.addEventListener('submit',async function(e){
     e.preventDefault();
     var u=$('lu').value.trim(),pw=$('lp').value;
     err.classList.remove('info');
     if(!u||!pw){err.textContent='Username dan password wajib diisi.';err.hidden=false;return}
-    err.textContent='Tampilan saja: proses login belum dihubungkan ke database.';
-    err.classList.add('info');err.hidden=false;
+    if(!sb){err.textContent='Koneksi Supabase belum aktif. Periksa config.js.';err.hidden=false;return}
+
+    btnGo.disabled=true;
+    btnGo.textContent='Memeriksa…';
+    err.hidden=true;
+
+    try{
+      var r=await sb
+        .from(TABEL_PROFIL)
+        .select('id, nama_gelar, nip, username, password, foto_url')
+        .eq('username',u)
+        .eq('password',pw)
+        .limit(1);
+
+      if(r.error){
+        err.textContent='Gagal memvalidasi akun: '+r.error.message;
+        err.hidden=false;
+        btnGo.disabled=false;
+        btnGo.textContent='Masuk';
+        return;
+      }
+
+      var akun=(r.data&&r.data[0])||null;
+      if(!akun){
+        err.textContent='Username atau password tidak sesuai.';
+        err.hidden=false;
+        btnGo.disabled=false;
+        btnGo.textContent='Masuk';
+        return;
+      }
+
+      try{
+        sessionStorage.setItem('pengawas_login',JSON.stringify({
+          id:akun.id,
+          nama_gelar:akun.nama_gelar||'',
+          nip:akun.nip||'',
+          username:akun.username||'',
+          foto_url:akun.foto_url||''
+        }));
+      }catch(stErr){}
+
+      btnGo.textContent='Berhasil masuk…';
+      location.href='beranda.html';
+    }catch(netErr){
+      err.textContent='Terjadi kesalahan jaringan saat login.';
+      err.hidden=false;
+      btnGo.disabled=false;
+      btnGo.textContent='Masuk';
+    }
   });
 })();
 </script>
