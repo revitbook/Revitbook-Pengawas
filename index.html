@@ -7,6 +7,11 @@
 <meta name="theme-color" content="#667eea">
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="apple-touch-icon" href="logo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RevitBook">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="RevitBook Monitoring: aplikasi web online yang mudah, cepat, dan akuntabel. Dapat dipakai di laptop, tablet, maupun smartphone.">
 <style>
 :root{
@@ -172,6 +177,39 @@ dialog.closing::backdrop{animation:bd-out .22s ease both}
   .logo,.logo:hover{transform:none}
   ::view-transition-group(*),::view-transition-old(root),::view-transition-new(root){animation:none!important}
 }
+
+/* ===== Modal Install PWA ===== */
+.pwa-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:rgba(15,15,35,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  opacity:0;visibility:hidden;transition:opacity .3s ease,visibility .3s}
+.pwa-overlay.show{opacity:1;visibility:visible}
+.pwa-card{position:relative;width:100%;max-width:380px;text-align:center;overflow:hidden;
+  background:var(--glass-strong);backdrop-filter:saturate(180%) blur(30px);-webkit-backdrop-filter:saturate(180%) blur(30px);
+  border-radius:24px;box-shadow:var(--shadow);padding:34px 28px 24px;
+  transform:translateY(24px) scale(.94);transition:transform .45s cubic-bezier(.2,.9,.3,1.2)}
+.pwa-overlay.show .pwa-card{transform:none}
+.pwa-card::before{content:"";position:absolute;left:0;right:0;top:0;height:110px;z-index:0;
+  background:linear-gradient(135deg,#7aa7ff,#a78bfa 55%,#f9a8d4);opacity:.35}
+.pwa-card>*{position:relative;z-index:1}
+.pwa-logo{width:96px;height:96px;margin:0 auto 18px;border-radius:24%;overflow:hidden;
+  background:linear-gradient(160deg,#fff,#e6ecf7);
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 -4px 8px rgba(0,0,0,.15) inset,0 10px 18px rgba(20,30,80,.28),0 22px 36px rgba(20,30,80,.2);
+  animation:pwa-float 3s ease-in-out infinite}
+.pwa-logo img{display:block;width:100%;height:100%;object-fit:contain;padding:12%}
+@keyframes pwa-float{50%{transform:translateY(-6px)}}
+.pwa-card h3{font-size:22px;letter-spacing:-.02em;line-height:1.2}
+.pwa-card .pwa-name{font-size:13.5px;font-weight:600;color:var(--accent);margin-top:2px}
+.pwa-card p{font-size:14.5px;color:var(--muted);margin:12px 0 0}
+.pwa-perks{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:16px 0 0;list-style:none}
+.pwa-perks li{font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;background:rgba(120,120,128,.16)}
+.pwa-actions{display:flex;gap:10px;margin-top:24px}
+.pwa-actions .btn{flex:1}
+.pwa-help{display:none;text-align:left;margin-top:18px;padding:14px 16px;border-radius:12px;background:rgba(120,120,128,.14);font-size:13.5px;color:var(--text)}
+.pwa-help.show{display:block}
+.pwa-help ol{padding-left:18px;margin-top:6px}
+.pwa-help li{margin:3px 0}
+.pwa-url{display:block;margin-top:14px;font-size:11.5px;color:var(--muted);word-break:break-all}
+@media (prefers-reduced-motion:reduce){.pwa-logo{animation:none}.pwa-card{transform:none}}
 </style>
 </head>
 <body>
@@ -292,6 +330,23 @@ dialog.closing::backdrop{animation:bd-out .22s ease both}
   </div>
 </dialog>
 
+<!-- Modal Install PWA -->
+<div class="pwa-overlay" id="pwaOverlay" role="dialog" aria-modal="true" aria-labelledby="pwaTitle" aria-hidden="true">
+  <div class="pwa-card">
+    <div class="pwa-logo"><img src="logo.png" alt="Logo RevitBook-Pengawas"></div>
+    <h3 id="pwaTitle">Install Aplikasi</h3>
+    <div class="pwa-name">RevitBook-Pengawas</div>
+    <p>Pasang di perangkatmu untuk akses lebih cepat langsung dari layar utama, tampil layar penuh seperti aplikasi.</p>
+    <ul class="pwa-perks"><li>⚡ Cepat</li><li>📱 Layar penuh</li><li>📶 Tetap bisa dibuka offline</li></ul>
+    <div class="pwa-help" id="pwaHelp" aria-live="polite"></div>
+    <div class="pwa-actions">
+      <button type="button" class="btn ghost" id="pwaLater">Nanti</button>
+      <button type="button" class="btn primary" id="pwaInstall">Install</button>
+    </div>
+    <span class="pwa-url">revitbook.github.io/Revitbook-Pengawas</span>
+  </div>
+</div>
+
 <script>
 (function(){
   function $(i){return document.getElementById(i)}
@@ -338,6 +393,83 @@ dialog.closing::backdrop{animation:bd-out .22s ease both}
     err.textContent='Tampilan saja: proses login belum dihubungkan ke database.';
     err.classList.add('info');err.hidden=false;
   });
+})();
+</script>
+<script>
+/* ===== PWA: service worker + modal install ===== */
+(function(){
+  var APP_URL='https://revitbook.github.io/Revitbook-Pengawas/';
+  var KEY='revitbook-pwa-later';
+  var DELAY=24*60*60*1000; // tombol "Nanti": tampil lagi setelah 1 hari
+  var ov=document.getElementById('pwaOverlay'),
+      btnI=document.getElementById('pwaInstall'),
+      btnL=document.getElementById('pwaLater'),
+      help=document.getElementById('pwaHelp');
+  var deferred=null;
+
+  // Daftarkan service worker (butuh HTTPS / localhost)
+  if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
+    window.addEventListener('load',function(){
+      navigator.serviceWorker.register('sw.js').catch(function(e){console.warn('SW gagal:',e)});
+    });
+  }
+
+  var standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+  var ua=navigator.userAgent;
+  var isIOS=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+
+  function postponed(){
+    try{var t=+localStorage.getItem(KEY);return t&&Date.now()-t<DELAY}catch(e){return false}
+  }
+  function show(){
+    ov.classList.add('show');ov.setAttribute('aria-hidden','false');
+    setTimeout(function(){btnI.focus({preventScroll:true})},350);
+  }
+  function hide(){ov.classList.remove('show');ov.setAttribute('aria-hidden','true')}
+  function later(){
+    try{localStorage.setItem(KEY,Date.now())}catch(e){}
+    hide();
+  }
+
+  // Sudah terpasang / dibuka sebagai aplikasi -> tidak perlu modal
+  if(standalone)return;
+
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault();deferred=e;
+  });
+  window.addEventListener('appinstalled',function(){
+    deferred=null;hide();
+    try{localStorage.removeItem(KEY)}catch(e){}
+  });
+
+  btnL.addEventListener('click',later);
+  ov.addEventListener('click',function(e){if(e.target===ov)later()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ov.classList.contains('show'))later()});
+
+  btnI.addEventListener('click',function(){
+    if(deferred){
+      deferred.prompt();
+      deferred.userChoice.then(function(r){
+        deferred=null;
+        if(r.outcome==='accepted')hide();else later();
+      });
+      return;
+    }
+    // Fallback: iOS Safari & browser tanpa prompt otomatis
+    var steps;
+    if(isIOS){
+      steps='Di iPhone/iPad (Safari):<ol><li>Ketuk tombol <b>Bagikan</b> (ikon kotak dengan panah ke atas)</li><li>Pilih <b>Tambahkan ke Layar Utama</b></li><li>Ketuk <b>Tambah</b></li></ol>';
+    }else{
+      steps='Pasang lewat menu browser:<ol><li>Buka menu <b>⋮</b> (atau ikon install di address bar)</li><li>Pilih <b>Install aplikasi</b> / <b>Tambahkan ke layar utama</b></li></ol>'
+           +'<small>Pastikan membuka <b>'+APP_URL+'</b> lewat HTTPS.</small>';
+    }
+    help.innerHTML=steps;help.classList.add('show');
+  });
+
+  // Tampilkan modal saat halaman dibuka
+  if(!postponed()){
+    window.addEventListener('load',function(){setTimeout(show,600)});
+  }
 })();
 </script>
 </body>
