@@ -42,8 +42,12 @@ button{font:inherit;color:inherit}
 .menubar nav{display:flex;gap:18px}
 .menubar .sp{flex:1}
 .menubar a:hover{opacity:.7}
-.who{display:inline-flex;align-items:center;gap:6px}
+.menu-btn{border:0;background:none;cursor:pointer;font-size:13px;padding:2px 6px;border-radius:6px}
+.menu-btn:hover{background:var(--track)}
+.who{display:inline-flex;align-items:center;gap:7px;border:0;background:none;cursor:pointer;padding:2px 8px;border-radius:99px;font-size:13px}
+.who:hover{background:var(--track)}
 .who i{width:8px;height:8px;border-radius:50%;background:#28c840;box-shadow:0 0 0 2px rgba(40,200,64,.25)}
+.who-avatar{width:20px;height:20px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
 .clock{font-variant-numeric:tabular-nums}
 
 /* Windows */
@@ -212,12 +216,47 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
 .kv{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:var(--track);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:default}
 .kv .kl{flex:none;width:68px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);line-height:1.2}
 .kv code{flex:1;min-width:0;font:11.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Modal Profil Pengawas */
+.modal-back{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+  display:grid;place-items:center;padding:16px;opacity:0;visibility:hidden;transition:opacity .22s,visibility .22s}
+.modal-back.on{opacity:1;visibility:visible}
+.modal-card{width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:18px;
+  background:var(--glass-strong);color:var(--text);box-shadow:var(--shadow);border:.5px solid var(--line);
+  transform:translateY(12px) scale(.98);transition:transform .24s cubic-bezier(.2,.85,.25,1)}
+.modal-back.on .modal-card{transform:none}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:.5px solid var(--line)}
+.modal-head h2{font-size:18px}
+.modal-body{padding:18px 20px 22px;display:flex;flex-direction:column;gap:14px}
+.photo-row{display:flex;align-items:center;gap:14px}
+.photo-box{width:76px;height:76px;border-radius:16px;overflow:hidden;background:var(--track);border:.5px solid var(--line);
+  display:grid;place-items:center;flex:none;color:var(--muted);font-size:12px;font-weight:600}
+.photo-box img{width:100%;height:100%;object-fit:cover;display:block}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.field input{font:inherit;font-size:14px;padding:9px 12px;border-radius:10px;border:.5px solid var(--line);
+  background:var(--glass);color:var(--text);width:100%}
+.field input[readonly]{opacity:.72;background:var(--track);cursor:not-allowed}
+.field input:focus{outline:0;box-shadow:0 0 0 3px rgba(15,157,88,.35);border-color:var(--accent)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.status-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--track);color:var(--muted)}
+.status-badge.ada{background:rgba(15,157,88,.15);color:var(--accent-2)}
+.modal-msg{font-size:13px;padding:9px 12px;border-radius:10px;background:var(--track);line-height:1.4}
+.modal-msg.err{background:rgba(229,72,77,.14);color:var(--late)}
+.modal-msg.ok{background:rgba(31,162,60,.14);color:var(--ok)}
+.modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding-top:6px}
+.btn-sec{border:0;cursor:pointer;padding:9px 14px;border-radius:10px;background:var(--track);font-weight:600;font-size:13.5px}
+.btn-pri{border:0;cursor:pointer;padding:9px 18px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:13.5px;min-height:38px}
+.btn-pri:hover{background:var(--accent-2)}
+.btn-pri:disabled{opacity:.6;cursor:not-allowed}
+
 @media (max-width:640px){
   .sheet{max-height:84vh}
   .sheet-head{padding:0 14px 12px}
   .sheet-head .search{width:100%;order:5}
   .sheet-body{padding:14px 14px 20px}
   .minis{grid-template-columns:minmax(0,1fr)}
+  .grid-2{grid-template-columns:1fr}
 }
 
 @media (max-width:1100px){
@@ -253,9 +292,14 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
   <nav aria-label="Navigasi cepat">
     <a href="#top">Beranda</a>
     <a href="#statistik">Statistik</a>
+    <button class="menu-btn" type="button" id="menuProfilPengawas">Profil Pengawas</button>
   </nav>
   <span class="sp"></span>
-  <span class="who"><i aria-hidden="true"></i>Pengawas Pembangunan</span>
+  <button class="who" type="button" id="topProfilPengawas" title="Kelola Profil Pengawas">
+    <i aria-hidden="true" id="whoDot"></i>
+    <img class="who-avatar" id="whoAvatar" alt="" hidden>
+    <span id="whoLabel">Pengawas Pembangunan</span>
+  </button>
   <span class="clock" id="clock" aria-hidden="true"></span>
 </header>
 
@@ -341,6 +385,68 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
   <div class="sheet-body"><div class="minis" id="minis"></div></div>
 </section>
 
+<!-- Modal: Profil Pengawas -->
+<div class="modal-back" id="profilModalBack" role="dialog" aria-modal="true" aria-labelledby="profilModalTitle" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="profilModalTitle">Profil Pengawas</h2>
+      <button class="sheet-x" type="button" id="profilClose" aria-label="Tutup">&times;</button>
+    </div>
+    <form class="modal-body" id="profilForm">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <span class="status-badge" id="profilStatus">Memuat data…</span>
+        <span class="muted" style="font-size:12px">Hanya 1 data profil aktif</span>
+      </div>
+
+      <div class="photo-row">
+        <div class="photo-box" id="profilPhotoBox">
+          <img id="profilPhotoPreview" alt="Foto Pengawas" hidden>
+          <span id="profilPhotoPlaceholder">Foto</span>
+        </div>
+        <div class="field" style="flex:1;min-width:0">
+          <label for="profilFotoFile">Upload Photo</label>
+          <input id="profilFotoFile" type="file" accept="image/*">
+          <small class="muted" style="font-size:12px">Format gambar (JPG, PNG, WEBP). Maksimal 2 MB.</small>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="profilId">ID (Otomatis)</label>
+          <input id="profilId" name="id" type="text" readonly value="1">
+        </div>
+        <div class="field">
+          <label for="profilNip">NIP</label>
+          <input id="profilNip" name="nip" type="text" required placeholder="Masukkan NIP">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="profilNamaGelar">Nama dan Gelar Pengawas</label>
+        <input id="profilNamaGelar" name="nama_gelar" type="text" required placeholder="Contoh: Drs. Ahmad Fauzi, M.Pd.">
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="profilUsername">Username</label>
+          <input id="profilUsername" name="username" type="text" required autocomplete="username" placeholder="Masukkan username">
+        </div>
+        <div class="field">
+          <label for="profilPassword">Password</label>
+          <input id="profilPassword" name="password" type="password" required autocomplete="current-password" placeholder="Masukkan password">
+        </div>
+      </div>
+
+      <div class="modal-msg" id="profilMsg" hidden></div>
+
+      <div class="modal-foot">
+        <button class="btn-sec" type="button" id="profilBatal">Batal</button>
+        <button class="btn-pri" type="submit" id="profilSimpan">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- Dock melayang -->
 <nav class="dock" id="dock" aria-label="Menu utama">
   <a class="di g1" href="beranda.html" data-label="Beranda" aria-label="Beranda" aria-current="page">
@@ -349,6 +455,8 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.500V16c0 1.500 2.700 3 6 3s6-1.500 6-3v-4.500"/><path d="M22 9v6"/></svg></a>
   <button class="di g4" type="button" id="btnLaporan" data-label="Laporan" aria-label="Laporan" aria-haspopup="dialog" aria-expanded="false" aria-controls="sheet">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></button>
+  <button class="di g2" type="button" id="btnProfilPengawas" data-label="Profil Pengawas" aria-label="Profil Pengawas" aria-haspopup="dialog" aria-expanded="false" aria-controls="profilModalBack">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg></button>
   <span class="sep" aria-hidden="true"></span>
   <a class="di g6" href="index.html" data-label="Keluar" aria-label="Keluar">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M16 8l4 4-4 4M20 12H9"/></svg></a>
@@ -363,11 +471,200 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
 
   var CFG=window.APP_CONFIG||{},sb=window.sb||null;
   var TABEL=(CFG.TABEL&&CFG.TABEL.identitas_program_dinas)||'identitas_program_dinas';
+  var TABEL_PROFIL=(CFG.TABEL&&CFG.TABEL.profil_pengawas)||'profil_pengawas';
+  var BUCKET_PROFIL=(CFG.BUCKET&&CFG.BUCKET.profil_pengawas)||'profil-pengawas';
   var DATA=[];
+  var profilData=null;
+  var fotoUrlSaatIni='';
+  var fileFotoTerpilih=null;
+
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function alamat(d){return d.alamat_lengkap||[d.alamat_jalan,d.desa_kelurahan,d.kecamatan,d.kabupaten,d.provinsi,d.kode_pos].filter(Boolean).join(', ')}
   function hitungPer(k){var m={};DATA.forEach(function(d){var v=d[k]||'-';m[v]=(m[v]||0)+1});return Object.keys(m).map(function(n){return [n,m[n]]}).sort(function(a,b){return b[1]-a[1]})}
   function uniq(k){var m={};DATA.forEach(function(d){if(d[k])m[d[k]]=1});return Object.keys(m).length}
+
+  /* ===== Profil Pengawas (1 data singleton, ID otomatis = 1) ===== */
+  var profilBack=$('profilModalBack'),profilForm=$('profilForm'),profilMsg=$('profilMsg');
+  var btnProfilDock=$('btnProfilPengawas');
+
+  function setProfilMsg(text,type){
+    if(!text){profilMsg.hidden=true;profilMsg.textContent='';profilMsg.className='modal-msg';return}
+    profilMsg.hidden=false;
+    profilMsg.textContent=text;
+    profilMsg.className='modal-msg'+(type?' '+type:'');
+  }
+
+  function terapkanHeaderProfil(p){
+    var label=$('whoLabel'),avatar=$('whoAvatar');
+    if(p&&p.nama_gelar){
+      label.textContent=p.nama_gelar;
+    }else{
+      label.textContent='Pengawas Pembangunan';
+    }
+    if(p&&p.foto_url&&/^https?:\/\//i.test(p.foto_url)){
+      avatar.src=p.foto_url;
+      avatar.alt=p.nama_gelar||'Foto Pengawas';
+      avatar.hidden=false;
+    }else{
+      avatar.removeAttribute('src');
+      avatar.hidden=true;
+    }
+  }
+
+  function setPreviewFoto(src){
+    var img=$('profilPhotoPreview'),ph=$('profilPhotoPlaceholder');
+    if(src){
+      img.src=src;
+      img.hidden=false;
+      ph.hidden=true;
+    }else{
+      img.removeAttribute('src');
+      img.hidden=true;
+      ph.hidden=false;
+    }
+  }
+
+  function isiFormProfil(p){
+    var idOtomatis=(p&&p.id!=null)?String(p.id):'1';
+    $('profilId').value=idOtomatis;
+    $('profilNamaGelar').value=(p&&p.nama_gelar)||'';
+    $('profilNip').value=(p&&p.nip)||'';
+    $('profilUsername').value=(p&&p.username)||'';
+    $('profilPassword').value=(p&&p.password)||'';
+    fotoUrlSaatIni=(p&&p.foto_url)||'';
+    fileFotoTerpilih=null;
+    $('profilFotoFile').value='';
+    setPreviewFoto(fotoUrlSaatIni);
+
+    var st=$('profilStatus');
+    if(p){
+      st.textContent='Data Tersedia (ID #' + idOtomatis + ' — Mode Update)';
+      st.className='status-badge ada';
+    }else{
+      st.textContent='Belum Ada Data (ID #' + idOtomatis + ' — Mode Tambah)';
+      st.className='status-badge';
+    }
+  }
+
+  async function muatProfilPengawas(){
+    if(!sb){
+      isiFormProfil(null);
+      return;
+    }
+    var r=await sb.from(TABEL_PROFIL).select('*').order('id',{ascending:true}).limit(1);
+    if(r.error){
+      setProfilMsg('Gagal memuat profil: '+r.error.message,'err');
+      isiFormProfil(null);
+      return;
+    }
+    profilData=(r.data&&r.data[0])||null;
+    terapkanHeaderProfil(profilData);
+    isiFormProfil(profilData);
+  }
+
+  async function bukaModalProfil(){
+    setProfilMsg('');
+    profilBack.classList.add('on');
+    profilBack.setAttribute('aria-hidden','false');
+    if(btnProfilDock)btnProfilDock.setAttribute('aria-expanded','true');
+    document.body.style.overflow='hidden';
+    await muatProfilPengawas();
+    setTimeout(function(){$('profilNamaGelar').focus()},60);
+  }
+
+  function tutupModalProfil(){
+    profilBack.classList.remove('on');
+    profilBack.setAttribute('aria-hidden','true');
+    if(btnProfilDock)btnProfilDock.setAttribute('aria-expanded','false');
+    document.body.style.overflow='';
+  }
+
+  $('menuProfilPengawas').addEventListener('click',bukaModalProfil);
+  $('topProfilPengawas').addEventListener('click',bukaModalProfil);
+  if(btnProfilDock)btnProfilDock.addEventListener('click',bukaModalProfil);
+  $('profilClose').addEventListener('click',tutupModalProfil);
+  $('profilBatal').addEventListener('click',tutupModalProfil);
+  profilBack.addEventListener('click',function(e){if(e.target===profilBack)tutupModalProfil()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&profilBack.classList.contains('on'))tutupModalProfil()});
+
+  $('profilFotoFile').addEventListener('change',function(){
+    var f=this.files&&this.files[0];
+    setProfilMsg('');
+    if(!f){
+      fileFotoTerpilih=null;
+      setPreviewFoto(fotoUrlSaatIni);
+      return;
+    }
+    if(f.size>2*1024*1024){
+      setProfilMsg('Ukuran foto maksimal 2 MB.','err');
+      this.value='';
+      fileFotoTerpilih=null;
+      return;
+    }
+    fileFotoTerpilih=f;
+    var reader=new FileReader();
+    reader.onload=function(ev){setPreviewFoto(ev.target.result)};
+    reader.readAsDataURL(f);
+  });
+
+  async function uploadFotoProfil(file){
+    var ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+    var path='pengawas-1-'+Date.now()+'.'+ext;
+    var up=await sb.storage.from(BUCKET_PROFIL).upload(path,file,{upsert:true,contentType:file.type||'image/jpeg'});
+    if(up.error)throw new Error('Gagal upload foto: '+up.error.message);
+    var pub=sb.storage.from(BUCKET_PROFIL).getPublicUrl(path);
+    return (pub&&pub.data&&pub.data.publicUrl)||'';
+  }
+
+  profilForm.addEventListener('submit',async function(e){
+    e.preventDefault();
+    if(!sb){setProfilMsg('Koneksi Supabase belum aktif. Periksa config.js.','err');return}
+
+    var btnSimpan=$('profilSimpan');
+    btnSimpan.disabled=true;
+    setProfilMsg('Menyimpan data profil pengawas…');
+
+    try{
+      var urlFoto=fotoUrlSaatIni;
+      if(fileFotoTerpilih){
+        urlFoto=await uploadFotoProfil(fileFotoTerpilih);
+      }
+
+      var idAngka=(profilData&&profilData.id!=null)?Number(profilData.id):1;
+      var payload={
+        id:idAngka,
+        nama_gelar:$('profilNamaGelar').value.trim(),
+        nip:$('profilNip').value.trim(),
+        username:$('profilUsername').value.trim(),
+        password:$('profilPassword').value,
+        foto_url:urlFoto||null
+      };
+
+      /* Cek apakah data profil sudah ada (hanya 1 data) */
+      var cek=await sb.from(TABEL_PROFIL).select('id').order('id',{ascending:true}).limit(1);
+      if(cek.error)throw new Error(cek.error.message);
+
+      var res;
+      if(cek.data&&cek.data.length>0){
+        var existingId=cek.data[0].id;
+        payload.id=existingId;
+        res=await sb.from(TABEL_PROFIL).update(payload).eq('id',existingId).select().single();
+      }else{
+        res=await sb.from(TABEL_PROFIL).insert(payload).select().single();
+      }
+
+      if(res.error)throw new Error(res.error.message);
+
+      profilData=res.data;
+      terapkanHeaderProfil(profilData);
+      isiFormProfil(profilData);
+      setProfilMsg(cek.data&&cek.data.length>0?'Data profil pengawas berhasil diperbarui.':'Data profil pengawas berhasil ditambahkan.','ok');
+    }catch(err){
+      setProfilMsg(err.message||'Terjadi kesalahan saat menyimpan profil.','err');
+    }finally{
+      btnSimpan.disabled=false;
+    }
+  });
 
   function ringkasan(){
     $('stats').innerHTML=
@@ -431,7 +728,6 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
     return true;
   }
-  /* Cari koordinat dari alamat (Nominatim). Hasil disimpan di localStorage supaya tidak mencari berulang. */
   async function geocode(d){
     var full=alamat(d);
     var key='geo:'+d.id+':'+full;
@@ -441,7 +737,7 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
       [d.kecamatan,d.kabupaten,d.provinsi].filter(Boolean).join(', ')];
     for(var i=0;i<cobaan.length;i++){
       if(!cobaan[i])continue;
-      if(i)await new Promise(function(r){setTimeout(r,1100)}); /* patuhi batas 1 permintaan/detik */
+      if(i)await new Promise(function(r){setTimeout(r,1100)});
       try{
         var res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=id&q='+encodeURIComponent(cobaan[i]),{headers:{'Accept-Language':'id'}});
         var j=await res.json();
@@ -463,7 +759,7 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
     if(!window.L){mapEl.innerHTML='<div class="nomap">Peta tidak dapat dimuat. Periksa koneksi internet, lalu muat ulang halaman.</div>';return}
     initPeta();pesanPeta('Mencari lokasi sekolah…');
     var g=await geocode(d);
-    if(mine!==seq)return; /* pilihan sudah berganti */
+    if(mine!==seq)return;
     if(!g){pesanPeta('Lokasi dari alamat ini tidak ditemukan. Lengkapi alamat di halaman identitas sekolah.');return}
     pesanPeta('');
     if(marker)map.removeLayer(marker);
@@ -481,7 +777,7 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
     tampilPeta(b.getAttribute('data-peta'));
   });
 
-  /* ===== Slide-up Laporan: kartu kecil sekolah (data sama dengan halaman Daftar Sekolah) ===== */
+  /* ===== Slide-up Laporan ===== */
   var sheet=$('sheet'),sheetBack=$('sheetBack'),btnLap=$('btnLaporan'),minis=$('minis'),sheetKata='';
   function safeUrl(u){return /^https?:\/\//i.test(u||'')?esc(u):''}
   function kv(label,val){
@@ -522,17 +818,14 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
     var b=e.target.closest('button[data-id]');if(!b)return;
     var id=b.getAttribute('data-id');
     var d=DATA.filter(function(x){return String(x.id)===id})[0]||{};
-    /* URL & Anon Public kartu yang diklik dititipkan lewat sessionStorage (tidak masuk ke alamat halaman) */
     try{sessionStorage.setItem('sekolah_aktif',JSON.stringify({id:String(id),nama:d.nama_sekolah||'',sub:[d.kabupaten,d.provinsi].filter(Boolean).join(', '),url:d.url||'',anon:d.anon_public||''}))}catch(err){}
     location.href='berandasekolah.html?id='+encodeURIComponent(id)+
       '&nama='+encodeURIComponent(d.nama_sekolah||'')+
       '&sub='+encodeURIComponent([d.kabupaten,d.provinsi].filter(Boolean).join(', '));
   });
-  /* URL & Anon Public hanya untuk dilihat: blokir salin, potong, klik kanan, seret, dan pilih teks */
   ['copy','cut','contextmenu','dragstart','selectstart'].forEach(function(ev){
     minis.addEventListener(ev,function(e){if(e.target.closest&&e.target.closest('.kv'))e.preventDefault()});
   });
-  /* tarik ke bawah untuk menutup */
   (function(){
     var g=$('sheetGrab'),y0=null,dy=0;
     g.addEventListener('pointerdown',function(e){y0=e.clientY;dy=0;sheet.style.transition='none';g.setPointerCapture(e.pointerId)});
@@ -546,8 +839,9 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
     g.addEventListener('pointerup',lepas);g.addEventListener('pointercancel',lepas);
   })();
 
-  /* ===== Muat data dari Supabase (tabel identitas_program_dinas) ===== */
+  /* ===== Muat data dari Supabase ===== */
   async function muat(){
+    muatProfilPengawas();
     if(!sb){mapEl.innerHTML='<div class="nomap">Koneksi Supabase belum aktif. Periksa config.js.</div>';return}
     var r=await sb.from(TABEL).select('*').order('nama_sekolah',{ascending:true});
     if(r.error){mapEl.innerHTML='<div class="nomap">Gagal memuat data: '+esc(r.error.message)+'</div>';return}
@@ -563,13 +857,12 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
   function tick(){c.textContent=new Date().toLocaleString('id-ID',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
   tick();setInterval(tick,30000);
 
-  /* ===== Dock: efek membesar mengikuti kursor (hanya mouse) ===== */
+  /* ===== Dock ===== */
   var dock=$('dock'),items=[].slice.call(dock.querySelectorAll('.di'));
   var fine=window.matchMedia('(hover:hover) and (pointer:fine)'),calm=window.matchMedia('(prefers-reduced-motion:reduce)');
   function reset(){items.forEach(function(i){i.style.transform='';i.style.zIndex=''})}
   dock.addEventListener('pointermove',function(e){
     if(!fine.matches||calm.matches||e.pointerType!=='mouse')return;
-    /* tombol terdekat dengan kursor = paling depan, yang lain menumpuk di belakangnya sesuai ukuran */
     var near=null,best=1e9;
     items.forEach(function(el){
       var r=el.getBoundingClientRect(),d=Math.abs(e.clientX-(r.left+r.width/2));
