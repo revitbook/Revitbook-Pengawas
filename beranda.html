@@ -326,7 +326,7 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
       <div class="titlebar"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i><span class="t">Peta Sebaran</span></div>
       <div class="body">
         <div class="head"><h2 id="h-peta">Lokasi pembangunan</h2>
-          <select class="search" id="pilihSekolah" aria-label="Pilih sekolah untuk ditampilkan di peta"></select></div>
+          <select class="search" id="pilihSekolah" aria-label="Pilih sekolah atau tampilkan semua di peta"></select></div>
         <div class="map" id="map" role="region" aria-label="Peta lokasi sekolah"></div>
         <div class="mapinfo" id="mapInfo"></div>
       </div>
@@ -709,7 +709,7 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
 
   /* ===== Peta (Leaflet + OpenStreetMap) — titik dicari dari ALAMAT, ikon khusus sekolah ===== */
   var mapEl=$('map'),pilih=$('pilihSekolah'),mapInfo=$('mapInfo');
-  var map=null,marker=null,seq=0;
+  var map=null,seq=0,markers={},ensureP={},lastFetch=0,SEMUA='semua';
   var PIN='<svg viewBox="0 0 44 56" width="44" height="56" aria-hidden="true"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d27b"/><stop offset="1" stop-color="#0b7d45"/></linearGradient></defs>'+
     '<path d="M22 54C22 54 3 34 3 21a19 19 0 0 1 38 0c0 13-19 33-19 33z" fill="url(#pg)" stroke="#fff" stroke-width="2.5"/>'+
     '<g transform="translate(11 9)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 24h22M3 24V11l9-6 9 6v13"/><path d="M9.500 24v-7h5v7M12 1v4"/></g></svg>';
@@ -737,7 +737,9 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
       [d.kecamatan,d.kabupaten,d.provinsi].filter(Boolean).join(', ')];
     for(var i=0;i<cobaan.length;i++){
       if(!cobaan[i])continue;
-      if(i)await new Promise(function(r){setTimeout(r,1100)});
+      var tunggu=1100-(Date.now()-lastFetch);
+      if(tunggu>0)await new Promise(function(r){setTimeout(r,tunggu)});
+      lastFetch=Date.now();
       try{
         var res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=id&q='+encodeURIComponent(cobaan[i]),{headers:{'Accept-Language':'id'}});
         var j=await res.json();
@@ -750,25 +752,74 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
     }
     return null;
   }
-  async function tampilPeta(id){
-    var d=DATA.filter(function(x){return String(x.id)===String(id)})[0];if(!d)return;
-    var q=alamat(d),mine=++seq;
-    pilih.value=String(d.id);
+  function infoSekolah(d,g){
+    var q=alamat(d);
     var gm='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
-    mapInfo.innerHTML='<b>'+esc(d.nama_sekolah)+'</b><span>'+esc(q)+'</span><a href="'+gm+'" target="_blank" rel="noopener">Buka di Google Maps</a>';
+    mapInfo.innerHTML='<b>'+esc(d.nama_sekolah)+'</b><span>'+esc(q)+(g?' · '+g.lat.toFixed(5)+', '+g.lng.toFixed(5)+(g.tepat?'':' (perkiraan wilayah)'):'')+'</span><a href="'+gm+'" target="_blank" rel="noopener">Buka di Google Maps</a>';
+  }
+  /* Pastikan marker satu sekolah ada di peta (geocode sekali saja, hasilnya di-cache) */
+  function pastikanMarker(d){
+    var id=String(d.id);
+    if(ensureP[id])return ensureP[id];
+    ensureP[id]=(async function(){
+      var g=await geocode(d);
+      if(!g)return null;
+      var lat=g.lat,lng=g.lng;
+      /* sekolah dengan koordinat sama digeser sedikit supaya pin tidak menumpuk */
+      Object.keys(markers).forEach(function(k){
+        var p=markers[k].m.getLatLng();
+        if(Math.abs(p.lat-lat)<0.00005&&Math.abs(p.lng-lng)<0.00005){lat+=0.0004;lng+=0.0004}
+      });
+      var m=L.marker([lat,lng],{icon:ICON_SEKOLAH,title:d.nama_sekolah}).addTo(map)
+        .bindPopup('<b>'+esc(d.nama_sekolah)+'</b>'+esc(d.nama_kegiatan)+'<br>NPSN '+esc(d.npsn));
+      m.on('click',function(){pilih.value=id;infoSekolah(d,g)});
+      markers[id]={m:m,g:g,d:d};
+      return markers[id];
+    })();
+    return ensureP[id];
+  }
+  async function tampilPeta(id){
     if(!window.L){mapEl.innerHTML='<div class="nomap">Peta tidak dapat dimuat. Periksa koneksi internet, lalu muat ulang halaman.</div>';return}
-    initPeta();pesanPeta('Mencari lokasi sekolah…');
-    var g=await geocode(d);
+    var mine=++seq;
+    initPeta();
+    pilih.value=String(id);
+
+    /* ===== Semua sekolah ===== */
+    if(String(id)===SEMUA){
+      var gagal=[],ok=0;
+      mapInfo.innerHTML='<b>Semua sekolah</b><span>Memuat lokasi…</span>';
+      pesanPeta('Mencari lokasi sekolah… (0/'+DATA.length+')');
+      for(var i=0;i<DATA.length;i++){
+        if(mine!==seq)return;               /* pengguna memilih tampilan lain */
+        var r=await pastikanMarker(DATA[i]);
+        if(mine!==seq)return;
+        if(r)ok++;else gagal.push(DATA[i].nama_sekolah);
+        if(ok===1&&i===0)pesanPeta('');
+        pesanPeta(i<DATA.length-1?'Mencari lokasi sekolah… ('+(i+1)+'/'+DATA.length+')':'');
+      }
+      pesanPeta('');
+      map.invalidateSize();
+      var pts=Object.keys(markers).map(function(k){return markers[k].m.getLatLng()});
+      if(pts.length===1)map.setView(pts[0],markers[Object.keys(markers)[0]].g.tepat?17:13);
+      else if(pts.length>1)map.fitBounds(L.latLngBounds(pts),{padding:[50,50],maxZoom:15});
+      mapInfo.innerHTML='<b>Semua sekolah</b><span>'+ok+' dari '+DATA.length+' sekolah ditampilkan di peta. Klik pin atau pilih sekolah di atas untuk detail.'+
+        (gagal.length?' Lokasi tidak ditemukan: '+gagal.map(esc).join(', ')+'.':'')+'</span>';
+      return;
+    }
+
+    /* ===== Satu sekolah ===== */
+    var d=DATA.filter(function(x){return String(x.id)===String(id)})[0];if(!d)return;
+    infoSekolah(d,null);
+    var sudah=markers[String(d.id)];
+    if(!sudah)pesanPeta('Mencari lokasi sekolah…');
+    var r=await pastikanMarker(d);
     if(mine!==seq)return;
-    if(!g){pesanPeta('Lokasi dari alamat ini tidak ditemukan. Lengkapi alamat di halaman identitas sekolah.');return}
+    if(!r){pesanPeta('Lokasi dari alamat ini tidak ditemukan. Lengkapi alamat di halaman identitas sekolah.');return}
     pesanPeta('');
-    if(marker)map.removeLayer(marker);
-    marker=L.marker([g.lat,g.lng],{icon:ICON_SEKOLAH,title:d.nama_sekolah}).addTo(map)
-      .bindPopup('<b>'+esc(d.nama_sekolah)+'</b>'+esc(d.nama_kegiatan)+'<br>NPSN '+esc(d.npsn));
     map.invalidateSize();
-    map.setView([g.lat,g.lng],g.tepat?17:13);
-    marker.openPopup();
-    mapInfo.querySelector('span').textContent=q+' · '+g.lat.toFixed(5)+', '+g.lng.toFixed(5)+(g.tepat?'':' (perkiraan wilayah)');
+    map.setView(r.m.getLatLng(),r.g.tepat?17:13);
+    r.m.openPopup();
+    infoSekolah(d,r.g);
   }
   pilih.addEventListener('change',function(){tampilPeta(this.value)});
   $('schools').addEventListener('click',function(e){
@@ -847,8 +898,8 @@ h2{font-size:18px;letter-spacing:-.01em;line-height:1.2}
     if(r.error){mapEl.innerHTML='<div class="nomap">Gagal memuat data: '+esc(r.error.message)+'</div>';return}
     DATA=r.data||[];
     ringkasan();terbaru();statistik();tampil();renderLaporan();
-    pilih.innerHTML=DATA.map(function(d){return '<option value="'+esc(d.id)+'">'+esc(d.nama_sekolah)+'</option>'}).join('');
-    if(DATA.length)tampilPeta(DATA[0].id);else mapEl.innerHTML='<div class="nomap">Belum ada sekolah yang disinkronkan.</div>';
+    pilih.innerHTML=(DATA.length>1?'<option value="semua">Semua sekolah ('+DATA.length+')</option>':'')+DATA.map(function(d){return '<option value="'+esc(d.id)+'">'+esc(d.nama_sekolah)+'</option>'}).join('');
+    if(DATA.length)tampilPeta(DATA.length>1?SEMUA:DATA[0].id);else mapEl.innerHTML='<div class="nomap">Belum ada sekolah yang disinkronkan.</div>';
   }
   muat();
 
